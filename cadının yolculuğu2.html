@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#130f26">
+<title>Cadının Yolculuğu</title>
+<style>
+  /* Layout: sahne solda tam yükseklik, kontrol paneli sağda; dar dikey ekranda üst üste. */
+  :root {
+    --bg: #130f26;
+    --panel: #1c1738;
+    --panel-2: #262050;
+    --line: #3a3270;
+    --fg: #ece8ff;
+    --muted: #a29bd0;
+    --gold: #e6b94c;
+    --gold-ink: #2a1d00;
+    --display: Georgia, "Times New Roman", serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.45;
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  input { user-select: text; -webkit-user-select: text; }
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+  h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+  .app {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px 16px;
+  }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+  header h1 { font-size: 1.5rem; letter-spacing: .06em; color: var(--gold); font-weight: 800; }
+  header .sub { color: var(--muted); font-size: .85rem; }
+  .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 12px; min-height: 40px; cursor: pointer; font-weight: 600;
+  }
+  .btn:hover { border-color: var(--gold); }
+  .btn:focus-visible, input:focus-visible, .seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn.primary { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); font-weight: 800; min-height: 46px; }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .stage { position: relative; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #0d0a1d; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: grab; }
+  #view:active { cursor: grabbing; }
+  .stage-tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+  .stage-tools .btn { padding: 5px 10px; font-size: .8rem; background: rgba(28,23,56,.85); }
+  .toast {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(19,15,38,.9); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 14px; max-width: calc(100% - 24px); text-align: center; font-weight: 600;
+  }
+  aside { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .players { display: flex; flex-direction: column; gap: 8px; }
+  .pl { display: grid; grid-template-columns: 14px minmax(0,1fr); gap: 4px 10px; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: var(--panel-2); }
+  .pl.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .pl .nm { font-weight: 800; overflow-wrap: anywhere; }
+  .pl .nm small { color: var(--muted); font-weight: 600; margin-left: 6px; }
+  .pl .where, .pl .res { grid-column: 2; color: var(--muted); font-size: .82rem; }
+  .res { display: flex; gap: 12px; flex-wrap: wrap; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .res b { color: var(--gold); font-weight: 800; }
+  .roll-row { display: flex; align-items: center; gap: 14px; }
+  .die {
+    width: 64px; height: 64px; flex: none; border-radius: 12px; background: #f4f0ff; padding: 9px;
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); box-shadow: 0 3px 0 #8a82c4;
+  }
+  .die i { border-radius: 50%; background: transparent; }
+  .die i.p { background: #241b52; }
+  .die.rolling { animation: shake .25s linear infinite; }
+  @keyframes shake { 0% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } 100% { transform: rotate(-6deg); } }
+  .who { font-size: .85rem; color: var(--muted); }
+  .who b { color: var(--fg); }
+  .log { font-size: .85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; }
+  .log div:first-child { color: var(--fg); }
+  .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(10,7,24,.86); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+  /* Gizli pencereler grid düzeni tarafından tekrar görünür yapılmasın. */
+  .overlay[hidden], .toast[hidden] { display: none !important; }
+  .overlay .sheet { width: min(560px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .sheet h2 { font-size: 1.4rem; color: var(--gold); }
+  .sheet p { margin: 0; color: var(--muted); }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer; font-weight: 700; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+  .setup-row { display: grid; grid-template-columns: 14px minmax(0,1fr) minmax(0,1.1fr); gap: 8px 10px; align-items: center; }
+  .setup-row input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--fg); font: inherit; min-width: 0; }
+  .rules { max-height: 60vh; overflow-y: auto; color: var(--fg); display: flex; flex-direction: column; gap: 8px; font-size: .92rem; }
+  .rules h3 { margin: 6px 0 0; font-size: .95rem; color: var(--gold); font-family: var(--display); }
+  .rules p, .rules li { color: var(--fg); }
+  .rules ul { margin: 0; padding-left: 18px; }
+  .sheet.cardlook { width: min(300px, 100%); text-align: center; border: 2px solid var(--gold); background: linear-gradient(160deg, #2a2160, #1a1438); min-height: 260px; justify-content: center; }
+  .sheet.cardlook h2 { font-size: 1.25rem; }
+  .sheet.cardlook p { color: var(--fg); }
+  .choice-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .choice-btns .btn { min-width: 110px; }
+  .stage-tools { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 20px); }
+  .btn.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  #diceCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; display: none; }
+  .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .08s, filter .08s; }
+  .hold.holding { transform: scale(.97); filter: brightness(1.12); }
+  .meter { position: relative; height: 12px; border-radius: 8px; margin-top: 10px; background: linear-gradient(90deg, #3fbf72, #f2c53d 55%, #e0524a); }
+  .meter i { position: absolute; top: -4px; left: 0; width: 6px; height: 20px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px #130f26; transform: translateX(-50%); opacity: .35; }
+  .meter.live i { opacity: 1; }
+  .meter-lbl { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: 3px; }
+  .rollpad { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: min(300px, calc(100% - 24px)); z-index: 6; background: rgba(28,23,56,.95); border: 1px solid var(--gold); border-radius: 12px; padding: 12px; }
+  .rollpad[hidden] { display: none !important; }
+  .rollpad .t { font-weight: 800; color: var(--gold); font-family: var(--display); }
+  .rollpad .d { font-size: .82rem; color: var(--muted); }
+  @media (max-width: 960px) and (orientation: landscape) {
+    .app { grid-template-columns: minmax(0, 1fr) 280px; gap: 8px 12px; }
+    header h1 { font-size: 1.2rem; }
+    header .sub { display: none; }
+  }
+  @media (max-width: 860px) and (orientation: portrait) {
+    html, body { height: auto; }
+    .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 52vh auto; }
+    header h1 { font-size: 1.25rem; }
+    aside { overflow: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) { .die.rolling { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>CADININ YOLCULUĞU</h1>
+      <div class="sub">3D cadı masa oyunu, 2-4 kişi, aynı ekranda sırayla</div>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="rulesBtn" type="button">Kurallar</button>
+      <button class="btn" id="newBtn" type="button">Yeni oyun</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <canvas id="view" aria-label="Oyun tahtası, sürükleyerek döndür"></canvas>
+    <div class="stage-tools">
+      <button class="btn on" id="followBtn" type="button" aria-pressed="true" title="Sıra kimdeyse kamera ona döner">Takip: Açık</button>
+      <button class="btn" id="camTop" type="button">Tepeden</button>
+      <button class="btn" id="camTilt" type="button">Açılı</button>
+      <button class="btn" id="zoomIn" type="button" aria-label="Yakınlaştır">+</button>
+      <button class="btn" id="zoomOut" type="button" aria-label="Uzaklaştır">-</button>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+    <canvas id="diceCanvas" aria-hidden="true"></canvas>
+    <div class="rollpad" id="rollPad" hidden>
+      <div class="t" id="padWho"></div>
+      <div class="d" id="padTxt"></div>
+      <div class="meter" id="padMeter"><i></i></div>
+      <div class="meter-lbl"><span>Düşük</span><span>Yüksek</span></div>
+      <button class="btn primary hold" id="padBtn" type="button" style="margin-top:10px;width:100%" disabled>Basılı tut, bırakınca at</button>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <div class="roll-row">
+        <div class="die" id="die" aria-live="polite"></div>
+        <div style="min-width:0;flex:1">
+          <div class="who" id="who">Oyun kuruluyor</div>
+          <button class="btn primary hold" id="rollBtn" type="button" style="margin-top:8px;width:100%" disabled>Basılı tut, bırakınca at</button>
+          <div class="meter" id="meter"><i></i></div>
+          <div class="meter-lbl"><span>Düşük</span><span>Yüksek</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card players" id="players"></div>
+    <div class="card">
+      <div class="who" style="margin-bottom:6px">Oyun günlüğü</div>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="overlay" id="setup">
+  <div class="sheet">
+    <h2>Büyü okuluna hoş geldin</h2>
+    <p>Oyuncu sayısını seç, her oyuncu için bir ad yaz ve kadın ya da erkek cadı seç.</p>
+    <div class="seg" id="countSeg" role="group" aria-label="Oyuncu sayısı">
+      <button type="button" data-n="2" aria-pressed="false">2 kişi</button>
+      <button type="button" data-n="3" aria-pressed="false">3 kişi</button>
+      <button type="button" data-n="4" aria-pressed="true">4 kişi</button>
+    </div>
+    <div id="setupRows" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="btn primary" id="startBtn" type="button">Oyunu başlat</button>
+  </div>
+</div>
+
+<div class="overlay" id="rulesOv" hidden>
+  <div class="sheet">
+    <h2>Kurallar</h2>
+    <div class="rules">
+      <p>Büyü okulunda eğitim al, taş, değnek ve cesaret diploması topla, süpürgenle okyanusu geç, ejderlerden ve bataklıklardan kaç, şatodaki Cadının Yolculuğu'na ilk ulaşan ol.</p>
+      <h3>Zar atma</h3>
+      <p>Zar düğmesini basılı tut. Gösterge düşükten yükseğe gidip gelir. Bıraktığın anda zar o güçle atılır. Güç yalnızca atışın görüntüsünü değiştirir, sonucu etkilemez.</p>
+      <h3>Para birimi</h3>
+      <p>Taş. Her oyuncu 5 taşla başlar. Değnek ve diploma taşla alınır.</p>
+      <h3>Tahtada neler görünür</h3>
+      <ul>
+        <li>Her piyonun üstünde o oyuncunun taş, değnek, diploma ve koruma kartı sayısı yazar.</li>
+        <li>Saklanan koruma kartları tahtanın kenarındaki oyuncu kutusunun yanında dizili durur.</li>
+      </ul>
+      <h3>Dış parkur (36 kare)</h3>
+      <ul>
+        <li><b>Taş:</b> 2 taş kazanırsın.</li>
+        <li><b>Vergi (tahtada tek kare):</b> Taşlarının %10'unu kasaya bırakırsın (yukarı yuvarlanır, taşın varsa en az 1).</li>
+        <li><b>Değnek:</b> 5 taşa bir değnek alırsın.</li>
+        <li><b>İksir:</b> İksir destesinden kart çekersin. Koruma iksirleri kutunda saklanır.</li>
+        <li><b>Düello:</b> Rastgele bir rakiple karşılaşırsın. Önce sen, ardından rakibin ekrandaki düğmeye basarak sırayla zar atar. Yüksek atan kazanır; kaybeden kazanana en fazla 2 taş öder. Beraberlikte taş alışverişi olmaz.</li>
+        <li><b>Sır:</b> Sır destesinden kart çekersin.</li>
+        <li><b>Diploma (köşeler):</b> En az 1 değneğin varsa 3 taşa cesaret diploması alırsın.</li>
+      </ul>
+      <h3>Koruma kartı</h3>
+      <p>Ejder, bataklık, tuzak kartı ve düello kaybında kartın varsa kullanmak ya da saklamak sana kalmış. Kullanırsan zarardan korunursun, saklarsan sonraki tehlike için kutunda kalır.</p>
+      <h3>Süpürge ve iç parkura geçiş</h3>
+      <p>Okul Kapısı karesine ikinci kez geldiğinde en az 2 değneğin ve 1 diplomaların varsa süpürgen hazırdır, okyanusu aşıp şatonun çevresindeki kayalıklara, iç parkura uçarsın.</p>
+      <h3>İç parkur (16 kare)</h3>
+      <ul>
+        <li><b>Ejder:</b> Koruma kullanmazsan bir değnek kaybeder ve 3 kare geri düşersin.</li>
+        <li><b>Bataklık:</b> Koruma kullanmazsan bir tur beklersin.</li>
+        <li><b>Düş diyarı:</b> Seni iç parkurda rastgele bir kareye taşır.</li>
+        <li><b>Hazine:</b> 3 taş.</li>
+        <li><b>Sır:</b> Sır destesinden kart çekersin.</li>
+      </ul>
+      <p>İç parkuru tamamlayıp şatoya giren kazanır.</p>
+    </div>
+    <button class="btn primary" id="rulesClose" type="button">Anladım</button>
+  </div>
+</div>
+
+<div class="overlay" id="choiceOv" hidden>
+  <div class="sheet" id="choiceSheet">
+    <h2 id="choiceTitle"></h2>
+    <p id="choiceText"></p>
+    <div class="choice-btns" id="choiceBtns"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Sabitler ---------- */
+  var WAND_COST = 5;
+  var DIPLOMA_COST = 3;
+  var COLORS = [
+    { name: "Kırmızı", hex: 0xe0524a, css: "#e0524a" },
+    { name: "Mavi", hex: 0x4c8df0, css: "#4c8df0" },
+    { name: "Yeşil", hex: 0x3fbf72, css: "#3fbf72" },
+    { name: "Sarı", hex: 0xf2c53d, css: "#f2c53d" }
+  ];
+  var OUTER_TYPES = [
+    "kapi","tas","degnek","sir","tas","iksir","duello","tas","degnek",
+    "diploma","tas","sir","iksir","tas","degnek","duello","sir","tas",
+    "diploma","tas","degnek","iksir","sir","tas","duello","tas","degnek",
+    "diploma","tas","iksir","sir","degnek","tas","duello","iksir","sir"
+  ];
+  var INNER_TYPES = [
+    "kapi2","hazine","ejder","sir2","dus","bataklik","hazine","ejder",
+    "dus","sir2","bataklik","hazine","ejder","sir2","bataklik","dus"
+  ];
+  OUTER_TYPES[13] = "vergi"; /* tahtadaki tek vergi karesi */
+  var TYPE_INFO = {
+    vergi:   { label: "VERGİ",    bg: "#2f3e4e", fg: "#ffd24a" },
+    kapi:    { label: "KAPI",     bg: "#e8e1c8", fg: "#2a2250" },
+    tas:     { label: "TAŞ",      bg: "#3f78c8", fg: "#ffffff" },
+    degnek:  { label: "DEĞNEK",   bg: "#a8723a", fg: "#fff6e8" },
+    iksir:   { label: "İKSİR",    bg: "#8a4cc0", fg: "#ffffff" },
+    duello:  { label: "DÜELLO",   bg: "#c4453d", fg: "#ffffff" },
+    diploma: { label: "DİPLOMA",  bg: "#d6b23f", fg: "#2a1d00" },
+    sir:     { label: "SIR",      bg: "#2f9a7e", fg: "#ffffff" },
+    kapi2:   { label: "SÜPÜRGE",  bg: "#e8e1c8", fg: "#2a2250" },
+    hazine:  { label: "HAZİNE",   bg: "#d6b23f", fg: "#2a1d00" },
+    ejder:   { label: "EJDER",    bg: "#b8321f", fg: "#ffffff" },
+    sir2:    { label: "SIR",      bg: "#2f9a7e", fg: "#ffffff" },
+    dus:     { label: "DÜŞ",      bg: "#5f74d6", fg: "#ffffff" },
+    bataklik:{ label: "BATAKLIK", bg: "#4d6b2c", fg: "#f2ffe0" }
+  };
+
+  /* ---------- DOM ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $("view");
+  var toastEl = $("toast");
+
+  /* ---------- Three.js sahnesi ---------- */
+  var renderer, scene, camera;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  } catch (e) {
+    toastEl.hidden = false;
+    toastEl.textContent = "Bu tarayıcı 3D çizimi başlatamadı (WebGL kapalı olabilir).";
+    return;
+  }
+  var pr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pr);
+  var ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+  renderer.shadowMap.enabled = false;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0d0a1d);
+  scene.fog = new THREE.Fog(0x0d0a1d, 32, 64);
+  camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+
+  scene.add(new THREE.HemisphereLight(0xcdbfff, 0x2a2050, 0.9));
+  var sun = new THREE.DirectionalLight(0xfff0d0, 0.95);
+  sun.position.set(7, 14, 9);
+  sun.castShadow = false;
+  scene.add(sun);
+  var glow = new THREE.PointLight(0xb070ff, 1.4, 9);
+  glow.position.set(0, 2.2, 0);
+  scene.add(glow);
+
+  /* Kamera yörüngesi */
+  var cam = { theta: 0.0, phi: 0.95, radius: 18 };
+  var followOn = true;
+  try { if (localStorage.getItem("cadi_follow") === "0") followOn = false; } catch (e) {}
+  var focusTargetTheta = null;
+  function angleDiff(target, current) {
+    var d = (target - current) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+  function focusActiveTurn() {
+    if (!followOn || !state.players.length || state.over) return;
+    var idx = state.turn;
+    var st = stashes[idx];
+    var target = st ? st.group.position : tokenTarget(state.players[idx]);
+    var desired = Math.atan2(target.x, target.z);
+    focusTargetTheta = cam.theta + angleDiff(desired, cam.theta);
+  }
+  function updateCamera() {
+    cam.phi = Math.max(0.15, Math.min(1.4, cam.phi));
+    cam.radius = Math.max(8, Math.min(30, cam.radius));
+    camera.position.set(
+      cam.radius * Math.sin(cam.phi) * Math.sin(cam.theta),
+      cam.radius * Math.cos(cam.phi),
+      cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta)
+    );
+    camera.lookAt(0, 0, 0);
+  }
+  function resize() {
+    var r = canvas.parentElement.getBoundingClientRect();
+    var w = Math.max(200, r.width), h = Math.max(200, r.height);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+  window.addEventListener("resize", resize);
+
+  var activePointers = {};
+  var pinchDist = null;
+  function pointerCount() { return Object.keys(activePointers).length; }
+  function twoPointers() {
+    var keys = Object.keys(activePointers);
+    return [activePointers[keys[0]], activePointers[keys[1]]];
+  }
+  function distBetween(a, b) {
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    focusTargetTheta = null;
+    activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (pointerCount() === 2) {
+      var pts = twoPointers();
+      pinchDist = distBetween(pts[0], pts[1]);
+    } else {
+      pinchDist = null;
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    var prev = activePointers[e.pointerId];
+    if (!prev) return;
+    var dx = e.clientX - prev.x;
+    var dy = e.clientY - prev.y;
+    activePointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (pointerCount() === 2) {
+      var pts = twoPointers();
+      var nd = distBetween(pts[0], pts[1]);
+      if (pinchDist != null && nd > 0) {
+        cam.radius -= (nd - pinchDist) * 0.045;
+        updateCamera();
+      }
+      pinchDist = nd;
+    } else if (pointerCount() === 1) {
+      cam.theta -= dx * 0.006;
+      cam.phi -= dy * 0.006;
+      updateCamera();
+    }
+  });
+  function endDrag(e) {
+    delete activePointers[e.pointerId];
+    if (pointerCount() < 2) pinchDist = null;
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("wheel", function (e) {
+    focusTargetTheta = null;
+    e.preventDefault();
+    cam.radius += e.deltaY * 0.01;
+    updateCamera();
+  }, { passive: false });
+  $("camTop").onclick = function () { focusTargetTheta = null; cam.phi = 0.2; cam.theta = 0; cam.radius = 19; updateCamera(); };
+  $("camTilt").onclick = function () { focusTargetTheta = null; cam.phi = 0.95; cam.theta = 0; cam.radius = 18; updateCamera(); };
+  $("zoomIn").onclick = function () { cam.radius -= 1.5; updateCamera(); };
+  $("zoomOut").onclick = function () { cam.radius += 1.5; updateCamera(); };
+  var followBtn = $("followBtn");
+  function syncFollow() {
+    followBtn.textContent = "Takip: " + (followOn ? "Açık" : "Kapalı");
+    followBtn.setAttribute("aria-pressed", String(followOn));
+    followBtn.classList.toggle("on", followOn);
+  }
+  followBtn.onclick = function () {
+    followOn = !followOn;
+    try { localStorage.setItem("cadi_follow", followOn ? "1" : "0"); } catch (e) {}
+    syncFollow();
+    if (followOn) focusActiveTurn(); else focusTargetTheta = null;
+  };
+  syncFollow();
+
+  /* ---------- Yardımcılar ---------- */
+  var seed = 11;
+  function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+  function mat(color, rough, extra) {
+    var o = { color: color, roughness: rough == null ? 0.8 : rough, metalness: 0.05 };
+    if (extra) for (var k in extra) o[k] = extra[k];
+    return new THREE.MeshStandardMaterial(o);
+  }
+  function glowMat(color, intensity) {
+    return new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: intensity || 1, roughness: 0.4 });
+  }
+  function shadowAll(g) { g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g; }
+  function rr(x, a, b, w, h, r) {
+    x.beginPath(); x.moveTo(a + r, b);
+    x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r);
+    x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
+  }
+  function makeSprite(w, h, scaleX) {
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false }));
+    s.scale.set(scaleX, scaleX * h / w, 1);
+    s.renderOrder = 20;
+    s.userData.canvas = c; s.userData.tex = tex;
+    return s;
+  }
+
+  /* ---------- Kare dokuları ---------- */
+  function glyph(ctx, type, fg) {
+    ctx.fillStyle = fg; ctx.strokeStyle = fg; ctx.lineWidth = 6; ctx.lineCap = "round";
+    var cx = 64, cy = 52;
+    ctx.beginPath();
+    if (type === "tas") {
+      ctx.moveTo(cx, cy - 22); ctx.lineTo(cx + 18, cy); ctx.lineTo(cx, cy + 22); ctx.lineTo(cx - 18, cy); ctx.closePath(); ctx.fill();
+    } else if (type === "degnek") {
+      ctx.moveTo(cx - 22, cy + 22); ctx.lineTo(cx + 14, cy - 14); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 20, cy - 20, 8, 0, 6.3); ctx.fill();
+    } else if (type === "iksir") {
+      ctx.arc(cx, cy + 8, 17, 0, 6.3); ctx.fill();
+      ctx.fillRect(cx - 7, cy - 24, 14, 22);
+    } else if (type === "duello") {
+      ctx.moveTo(cx - 20, cy - 20); ctx.lineTo(cx + 20, cy + 20);
+      ctx.moveTo(cx + 20, cy - 20); ctx.lineTo(cx - 20, cy + 20); ctx.stroke();
+    } else if (type === "diploma") {
+      ctx.fillRect(cx - 24, cy - 14, 48, 28);
+      ctx.fillStyle = "#b8321f"; ctx.beginPath(); ctx.arc(cx + 14, cy + 10, 9, 0, 6.3); ctx.fill();
+    } else if (type === "sir" || type === "sir2") {
+      ctx.font = "800 54px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("?", cx, cy + 2);
+    } else if (type === "kapi" || type === "kapi2") {
+      ctx.moveTo(cx - 20, cy + 24); ctx.lineTo(cx - 20, cy - 4); ctx.arc(cx, cy - 4, 20, Math.PI, 0); ctx.lineTo(cx + 20, cy + 24); ctx.closePath(); ctx.fill();
+    } else if (type === "hazine") {
+      ctx.fillRect(cx - 24, cy - 8, 48, 28);
+      ctx.beginPath(); ctx.arc(cx, cy - 8, 24, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#2a1d00"; ctx.fillRect(cx - 4, cy - 2, 8, 12);
+    } else if (type === "ejder") {
+      ctx.moveTo(cx - 26, cy + 18); ctx.lineTo(cx - 10, cy - 20); ctx.lineTo(cx, cy + 2); ctx.lineTo(cx + 12, cy - 20); ctx.lineTo(cx + 26, cy + 18); ctx.closePath(); ctx.fill();
+    } else if (type === "bataklik") {
+      ctx.arc(cx - 16, cy + 6, 11, 0, 6.3); ctx.moveTo(cx + 12, cy - 6); ctx.arc(cx + 4, cy - 6, 8, 0, 6.3);
+      ctx.moveTo(cx + 36, cy + 12); ctx.arc(cx + 22, cy + 12, 14, 0, 6.3); ctx.fill();
+    } else if (type === "vergi") {
+      ctx.arc(cx, cy, 22, 0, 6.3); ctx.fill();
+      ctx.fillStyle = "#2f3e4e"; ctx.font = "800 30px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("%", cx, cy + 1);
+    } else if (type === "dus") {
+      ctx.arc(cx, cy, 22, 0.5, 5.8); ctx.arc(cx + 10, cy - 4, 18, 5.4, 0.7, true); ctx.fill();
+    }
+  }
+  function tileTexture(type) {
+    var c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    var x = c.getContext("2d");
+    x.scale(2, 2);
+    var info = TYPE_INFO[type];
+    var gr = x.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, info.bg); gr.addColorStop(1, info.bg);
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = "rgba(255,255,255,.12)"; x.fillRect(0, 0, 128, 40);
+    x.strokeStyle = "rgba(0,0,0,.3)"; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122);
+    glyph(x, type, info.fg);
+    x.fillStyle = info.fg; x.font = "800 19px sans-serif"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillText(info.label, 64, 112);
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = ANISO;
+    return t;
+  }
+  function surfaceTexture() {
+    var c = document.createElement("canvas");
+    c.width = c.height = 2048;
+    var x = c.getContext("2d");
+    x.scale(2, 2);
+    var gr = x.createRadialGradient(512, 512, 120, 512, 512, 740);
+    gr.addColorStop(0, "#2b3b78"); gr.addColorStop(1, "#131a42");
+    x.fillStyle = gr; x.fillRect(0, 0, 1024, 1024);
+    var i;
+    for (i = 0; i < 300; i++) {
+      x.fillStyle = "rgba(255,240,200," + (0.12 + rand() * 0.35) + ")";
+      x.beginPath(); x.arc(rand() * 1024, rand() * 1024, 0.8 + rand() * 1.8, 0, 6.3); x.fill();
+    }
+    x.strokeStyle = "rgba(230,185,76,.55)"; x.lineWidth = 3; x.strokeRect(40, 40, 944, 944);
+    x.strokeStyle = "rgba(230,185,76,.25)"; x.lineWidth = 2; x.strokeRect(56, 56, 912, 912);
+    x.fillStyle = "rgba(230,185,76,.7)";
+    [[40, 40], [984, 40], [40, 984], [984, 984]].forEach(function (p) {
+      x.beginPath(); x.arc(p[0], p[1], 9, 0, 6.3); x.fill();
+    });
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = ANISO;
+    return t;
+  }
+  function oceanTexture() {
+    var c = document.createElement("canvas");
+    c.width = c.height = 1024;
+    var x = c.getContext("2d");
+    x.scale(2, 2);
+    var gr = x.createLinearGradient(0, 0, 512, 512);
+    gr.addColorStop(0, "#1a4f99"); gr.addColorStop(0.5, "#2a73c0"); gr.addColorStop(1, "#1a4f99");
+    x.fillStyle = gr; x.fillRect(0, 0, 512, 512);
+    x.lineWidth = 3; x.lineCap = "round";
+    for (var i = 0; i < 70; i++) {
+      var px = rand() * 512, py = rand() * 512, r = 14 + rand() * 18;
+      x.strokeStyle = "rgba(255,255,255," + (0.1 + rand() * 0.18) + ")";
+      [-512, 0, 512].forEach(function (ox) {
+        x.beginPath(); x.arc(px + ox, py, r, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+      });
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = ANISO;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    return t;
+  }
+
+  /* ---------- Kare süsleri ---------- */
+  var floaters = [];
+  function propFor(type) {
+    var g = new THREE.Group(), m;
+    if (type === "tas") {
+      m = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), glowMat(0x6cc0ff, 0.7));
+      m.scale.set(0.8, 1.3, 0.8); m.position.y = 0.3; g.add(m);
+      floaters.push({ o: m, y: 0.3, spin: true });
+    } else if (type === "degnek") {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.5, 8), mat(0x7a4d28, 0.7));
+      m.position.y = 0.26; m.rotation.z = 0.35; g.add(m);
+      var tp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), glowMat(0xffd24a, 1.3));
+      tp.position.set(-0.09, 0.5, 0); g.add(tp);
+    } else if (type === "iksir") {
+      m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), glowMat(0xa468ff, 0.6));
+      m.position.y = 0.17; g.add(m);
+      var nk = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.16, 10), mat(0xd8d0ff, 0.3));
+      nk.position.y = 0.38; g.add(nk);
+      var cork = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10), mat(0x8a5a2a, 0.8));
+      cork.position.y = 0.48; g.add(cork);
+    } else if (type === "duello") {
+      [0.7, -0.7].forEach(function (a) {
+        var s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.02), mat(0xd9dde6, 0.25, { metalness: 0.7 }));
+        s.position.y = 0.3; s.rotation.z = a; g.add(s);
+        var h = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.04), mat(0xe6b94c, 0.4, { metalness: 0.5 }));
+        h.position.set(Math.sin(a) * -0.12, 0.3 - Math.cos(a) * 0.12, 0); h.rotation.z = a; g.add(h);
+      });
+    } else if (type === "diploma") {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 14), mat(0xf0e2b0, 0.7));
+      m.rotation.z = Math.PI / 2; m.position.y = 0.12; g.add(m);
+      var bd = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 14), mat(0xb8321f, 0.6));
+      bd.rotation.z = Math.PI / 2; bd.position.y = 0.12; g.add(bd);
+    } else if (type === "sir" || type === "sir2") {
+      var sp = makeSprite(128, 128, 0.5);
+      var x = sp.userData.canvas.getContext("2d");
+      x.scale(2, 2);
+      x.fillStyle = "#2f9a7e"; x.beginPath(); x.arc(32, 32, 28, 0, 6.3); x.fill();
+      x.fillStyle = "#fff"; x.font = "800 40px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 32, 35);
+      sp.userData.tex.needsUpdate = true;
+      sp.material.depthTest = true; sp.renderOrder = 2;
+      sp.position.y = 0.38; g.add(sp);
+      floaters.push({ o: sp, y: 0.38, spin: false });
+    } else if (type === "kapi") {
+      [-0.2, 0.2].forEach(function (px) {
+        var pl = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.5, 0.09), mat(0xb9b1d6, 0.8));
+        pl.position.set(px, 0.25, 0); g.add(pl);
+      });
+      var ar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 16, Math.PI), glowMat(0xe6b94c, 0.5));
+      ar.position.y = 0.5; g.add(ar);
+    } else if (type === "kapi2") {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 8), mat(0x7a4d28, 0.7));
+      m.rotation.z = Math.PI / 2; m.position.y = 0.3; g.add(m);
+      var br = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 10), mat(0xc9a24a, 0.9));
+      br.rotation.z = -Math.PI / 2; br.position.set(-0.36, 0.3, 0); g.add(br);
+    } else if (type === "hazine") {
+      m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.22), mat(0x7a4d28, 0.7));
+      m.position.y = 0.1; g.add(m);
+      var lid = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 12, 1, false, 0, Math.PI), mat(0xe6b94c, 0.4, { metalness: 0.5 }));
+      lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2; lid.position.y = 0.2; g.add(lid);
+      var coin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.015, 14), glowMat(0xffd24a, 0.8));
+      coin.position.set(0.05, 0.36, 0); coin.rotation.x = 0.4; g.add(coin);
+      floaters.push({ o: coin, y: 0.36, spin: true });
+    } else if (type === "ejder") {
+      var red = mat(0xc23a22, 0.6), drk = mat(0x6e1d12, 0.7);
+      var bd2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), red);
+      bd2.scale.set(1.3, 0.8, 0.8); bd2.position.y = 0.22; g.add(bd2);
+      var hd = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), red);
+      hd.position.set(0.28, 0.34, 0); g.add(hd);
+      var sn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 8), red);
+      sn.rotation.z = -Math.PI / 2; sn.position.set(0.4, 0.32, 0); g.add(sn);
+      [-0.05, 0.05].forEach(function (hz) {
+        var hn = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 6), mat(0xf3ead0, 0.6));
+        hn.position.set(0.27, 0.46, hz); g.add(hn);
+        var ey = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), glowMat(0xffe14a, 1.4));
+        ey.position.set(0.34, 0.38, hz * 1.4); g.add(ey);
+        var wg = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 4), drk);
+        wg.position.set(-0.02, 0.4, hz * 4); wg.rotation.x = hz > 0 ? 0.9 : -0.9; g.add(wg);
+      });
+      var tl = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.4, 8), red);
+      tl.rotation.z = Math.PI / 2; tl.position.set(-0.42, 0.18, 0); g.add(tl);
+    } else if (type === "bataklik") {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 18), mat(0x4d8a2c, 0.5, { emissive: 0x1d4a10, emissiveIntensity: 0.6 }));
+      m.position.y = 0.03; g.add(m);
+      [[-0.1, 0.05, 0.1], [0.1, -0.08, 0.07], [0.02, 0.12, 0.06]].forEach(function (b) {
+        var bb = new THREE.Mesh(new THREE.SphereGeometry(b[2], 10, 8), glowMat(0x9ee06a, 0.5));
+        bb.position.set(b[0], 0.12, b[1]); g.add(bb);
+        floaters.push({ o: bb, y: 0.12, spin: false });
+      });
+    } else if (type === "vergi") {
+      var coinM = glowMat(0xffd24a, 0.55);
+      for (var ci = 0; ci < 5; ci++) {
+        var cn = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 18), coinM);
+        cn.position.set(0, 0.03 + ci * 0.05, 0); g.add(cn);
+      }
+      for (var cj = 0; cj < 2; cj++) {
+        var cn2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 18), coinM);
+        cn2.position.set(0.3, 0.03 + cj * 0.05, 0.12); g.add(cn2);
+      }
+      var fc = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16), glowMat(0xffe27a, 0.9));
+      fc.position.set(0, 0.42, 0); fc.rotation.x = 1.2; g.add(fc);
+      floaters.push({ o: fc, y: 0.42, spin: true });
+    } else if (type === "dus") {
+      var r1 = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24), glowMat(0x9c8cff, 0.9));
+      r1.position.y = 0.32; g.add(r1);
+      var r2 = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24), glowMat(0xd7a8ff, 0.9));
+      r2.position.y = 0.32; r2.rotation.y = Math.PI / 2; g.add(r2);
+      floaters.push({ o: r1, y: 0.32, spin: true });
+      floaters.push({ o: r2, y: 0.32, spin: true });
+    }
+    g.scale.setScalar(0.72);
+    return shadowAll(g);
+  }
+
+  /* ---------- Tahta ---------- */
+  var outerPos = [], innerPos = [];
+  var board = new THREE.Group();
+  scene.add(board);
+  var oceanTex = oceanTexture();
+
+  (function buildBoard() {
+    var i, j;
+    /* Masa */
+    var table = new THREE.Mesh(new THREE.BoxGeometry(30, 0.4, 30), mat(0x2a1c40, 0.95));
+    table.position.y = -0.7; table.receiveShadow = true; board.add(table);
+
+    /* Tahta gövdesi ve çerçeve */
+    var slab = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.5, 12.4), mat(0x4a2f18, 0.75));
+    slab.position.y = -0.25; slab.castShadow = true; slab.receiveShadow = true; board.add(slab);
+    var surface = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 11.2), new THREE.MeshStandardMaterial({ map: surfaceTexture(), roughness: 0.9 }));
+    surface.rotation.x = -Math.PI / 2; surface.position.y = 0.003; surface.receiveShadow = true; board.add(surface);
+    var wood = mat(0x7a4f26, 0.6);
+    var gold = mat(0xe6b94c, 0.35, { metalness: 0.6 });
+    [[0, 5.88, 12.4, 0.62], [0, -5.88, 12.4, 0.62], [5.88, 0, 0.62, 11.2], [-5.88, 0, 0.62, 11.2]].forEach(function (s) {
+      var rim = new THREE.Mesh(new THREE.BoxGeometry(s[2], 0.2, s[3]), wood);
+      rim.position.set(s[0], 0.1, s[1]); rim.castShadow = true; rim.receiveShadow = true; board.add(rim);
+      var trim = new THREE.Mesh(new THREE.BoxGeometry(s[2] > 1 ? s[2] : 0.06, 0.03, s[3] > 1 ? s[3] : 0.06), gold);
+      trim.position.set(s[0] + (s[2] < 1 ? (s[0] > 0 ? -0.22 : 0.22) : 0), 0.215, s[1] + (s[3] < 1 ? (s[1] > 0 ? -0.22 : 0.22) : 0));
+      board.add(trim);
+    });
+    /* Köşe kuleleri ve meşaleler */
+    [[-6.05, -6.05], [6.05, -6.05], [-6.05, 6.05], [6.05, 6.05]].forEach(function (p) {
+      var pil = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.7, 10), mat(0x6a5a8a, 0.8));
+      pil.position.set(p[0], 0.25, p[1]); pil.castShadow = true; board.add(pil);
+      var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.1, 10), gold);
+      cap.position.set(p[0], 0.65, p[1]); board.add(cap);
+      var fl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), glowMat(0xffa63a, 1.6));
+      fl.scale.set(0.8, 1.4, 0.8); fl.position.set(p[0], 0.9, p[1]); board.add(fl);
+      floaters.push({ o: fl, y: 0.9, spin: false, flame: true });
+    });
+
+    /* Okyanus */
+    var oceanMat = new THREE.MeshStandardMaterial({ map: oceanTex, roughness: 0.25, metalness: 0.15, emissive: 0x0a2a66, emissiveIntensity: 0.35 });
+    var ocean = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 8.1), oceanMat);
+    ocean.rotation.x = -Math.PI / 2; ocean.position.y = 0.025; ocean.receiveShadow = true; board.add(ocean);
+
+    /* Ada: kumsal, çimen, kayalıklar */
+    var shore = new THREE.Mesh(new THREE.BoxGeometry(6.05, 0.1, 6.05), mat(0xd9c28a, 0.95));
+    shore.position.y = 0.05; shore.receiveShadow = true; board.add(shore);
+    var island = new THREE.Mesh(new THREE.BoxGeometry(5.75, 0.14, 5.75), mat(0x4f8049, 0.95));
+    island.position.y = 0.07; island.castShadow = true; island.receiveShadow = true; board.add(island);
+    var rockM = new THREE.MeshStandardMaterial({ color: 0x6d6a92, roughness: 0.95, flatShading: true });
+    var rockD = new THREE.MeshStandardMaterial({ color: 0x57547a, roughness: 0.95, flatShading: true });
+    for (i = 0; i < 4; i++) {
+      for (j = 0; j < 22; j++) {
+        var along = -2.9 + (j + rand() * 0.6) * (5.8 / 22);
+        var off = 2.84 + rand() * 0.12;
+        var s = 0.16 + rand() * 0.18;
+        var rk = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rand() > 0.5 ? rockM : rockD);
+        rk.scale.set(1, 0.8 + rand() * 1.2, 1);
+        var px = i % 2 === 0 ? along : (i === 1 ? off : -off);
+        var pz = i % 2 === 0 ? (i === 0 ? off : -off) : along;
+        rk.position.set(px, 0.14 + s * 0.55, pz);
+        rk.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+        rk.castShadow = true; rk.receiveShadow = true; board.add(rk);
+      }
+    }
+
+    /* Kareler */
+    var cache = {};
+    var rimMat = mat(0x1a1438, 0.8), goldRim = mat(0xe6b94c, 0.4, { metalness: 0.5 });
+    function tile(type, x, z, y0, corner) {
+      if (!cache[type]) cache[type] = new THREE.MeshStandardMaterial({ map: tileTexture(type), roughness: 0.55, metalness: 0.05 });
+      var base = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.14, 0.98), corner ? goldRim : rimMat);
+      base.position.set(x, y0 + 0.07, z); base.castShadow = true; base.receiveShadow = true; board.add(base);
+      var top = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), cache[type]);
+      top.rotation.x = -Math.PI / 2; top.position.set(x, y0 + 0.142, z); top.receiveShadow = true; board.add(top);
+      var pr = propFor(type);
+      pr.position.set(x - 0.27, y0 + 0.14, z - 0.27);
+      board.add(pr);
+    }
+
+    var op = [];
+    for (i = 0; i <= 9; i++) op.push([i, 0]);
+    for (j = 1; j <= 8; j++) op.push([9, j]);
+    for (i = 9; i >= 0; i--) op.push([i, 9]);
+    for (j = 8; j >= 1; j--) op.push([0, j]);
+    for (i = 0; i < op.length; i++) {
+      var p = new THREE.Vector3(op[i][0] - 4.5, 0.14, op[i][1] - 4.5);
+      outerPos.push(p);
+      tile(OUTER_TYPES[i], p.x, p.z, 0, OUTER_TYPES[i] === "kapi" || OUTER_TYPES[i] === "diploma");
+    }
+    var ip = [];
+    for (i = 0; i <= 4; i++) ip.push([i, 0]);
+    for (j = 1; j <= 3; j++) ip.push([4, j]);
+    for (i = 4; i >= 0; i--) ip.push([i, 4]);
+    for (j = 3; j >= 1; j--) ip.push([0, j]);
+    for (i = 0; i < ip.length; i++) {
+      var q = new THREE.Vector3(ip[i][0] - 2, 0.28, ip[i][1] - 2);
+      innerPos.push(q);
+      tile(INNER_TYPES[i], q.x, q.z, 0.14, INNER_TYPES[i] === "kapi2");
+    }
+
+    /* Şato */
+    var stone = mat(0x9a96c4, 0.85), stoneD = mat(0x7a76a6, 0.9), roof = mat(0x6a2fb0, 0.55);
+    var castle = new THREE.Group();
+    castle.position.y = 0.14;
+    var keep = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 1.2, 14), stone);
+    keep.position.y = 0.6; castle.add(keep);
+    var keepRoof = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.95, 14), roof);
+    keepRoof.position.y = 1.67; castle.add(keepRoof);
+    for (i = 0; i < 4; i++) {
+      var tx = (i % 2 === 0 ? -1 : 1) * 1.02, tz = (i < 2 ? -1 : 1) * 1.02;
+      var tw = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.95, 12), stone);
+      tw.position.set(tx, 0.475, tz); castle.add(tw);
+      var tr = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.5, 12), roof);
+      tr.position.set(tx, 1.2, tz); castle.add(tr);
+      var win = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.04), glowMat(0xffd27a, 1.2));
+      win.position.set(tx, 0.65, tz + (tz > 0 ? 0.27 : -0.27)); castle.add(win);
+    }
+    [[0, 1.02, 1.5, 0.14], [0, -1.02, 1.5, 0.14], [1.02, 0, 0.14, 1.5], [-1.02, 0, 0.14, 1.5]].forEach(function (w) {
+      var wl = new THREE.Mesh(new THREE.BoxGeometry(w[2], 0.5, w[3]), stoneD);
+      wl.position.set(w[0], 0.25, w[1]); castle.add(wl);
+      for (var k = -2; k <= 2; k++) {
+        var mer = new THREE.Mesh(new THREE.BoxGeometry(w[2] > 1 ? 0.14 : 0.16, 0.13, w[3] > 1 ? 0.14 : 0.16), stoneD);
+        mer.position.set(w[0] + (w[2] > 1 ? k * 0.32 : 0), 0.56, w[1] + (w[3] > 1 ? k * 0.32 : 0));
+        castle.add(mer);
+      }
+    });
+    var gate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.05), glowMat(0xffa63a, 0.9));
+    gate.position.set(0, 0.2, 1.1); castle.add(gate);
+    var gateArch = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 16, Math.PI), mat(0x4a3a2a, 0.8));
+    gateArch.position.set(0, 0.4, 1.1); castle.add(gateArch);
+    var orb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), glowMat(0xd9b6ff, 1.3));
+    orb.position.y = 2.3; orb.name = "orb"; castle.add(orb);
+    shadowAll(castle);
+    board.add(castle);
+  })();
+
+  /* ---------- Cadı piyonları ---------- */
+  function makeWitch(gender, colorHex) {
+    var g = new THREE.Group();
+    var robe = mat(colorHex, 0.65);
+    var dark = mat(0x1c1530, 0.8);
+    var skin = mat(0xf0c8a4, 0.8);
+    var body;
+    if (gender === "f") {
+      body = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 20), robe);
+      body.position.y = 0.35;
+    } else {
+      body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.31, 0.64, 20), robe);
+      body.position.y = 0.32;
+    }
+    g.add(body);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), skin);
+    head.position.y = 0.8; g.add(head);
+    var eyeM = mat(0x111111, 0.4);
+    [-0.05, 0.05].forEach(function (ex) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), eyeM);
+      eye.position.set(ex, 0.82, 0.13); g.add(eye);
+    });
+    if (gender === "f") {
+      var hair = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(0x5a2a18, 0.9));
+      hair.scale.set(1.15, 1.9, 0.9); hair.position.set(0, 0.7, -0.07); g.add(hair);
+    } else {
+      var beard = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 12), mat(0xd8d4e8, 0.9));
+      beard.rotation.x = Math.PI; beard.position.set(0, 0.66, 0.08); g.add(beard);
+    }
+    var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 24), dark);
+    brim.position.y = 0.92; g.add(brim);
+    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.07, 20), robe);
+    band.position.y = 0.97; g.add(band);
+    var hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 20), dark);
+    hat.position.set(0, 1.24, 0); hat.rotation.z = 0.12; g.add(hat);
+    var wand = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8), mat(0x6b4426, 0.7));
+    wand.position.set(0.28, 0.5, 0.1); wand.rotation.z = -0.5; g.add(wand);
+    var tip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff2a8, emissive: 0xffd24a, emissiveIntensity: 1.3 }));
+    tip.position.set(0.37, 0.67, 0.1); g.add(tip);
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    g.scale.setScalar(1.05);
+    return g;
+  }
+
+  /* ---------- Oyun durumu ---------- */
+  var state = { players: [], turn: 0, busy: false, over: false };
+  var tokens = [], badges = [], stashes = [];
+  var turnRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.03, 8, 36), glowMat(0xe6b94c, 1.2));
+  turnRing.rotation.x = Math.PI / 2; turnRing.visible = false; scene.add(turnRing);
+
+  function tilePos(p) { return (p.ring === "outer" ? outerPos : innerPos)[p.pos]; }
+  function tokenTarget(p) {
+    var base = tilePos(p);
+    var same = state.players.filter(function (q) { return q.ring === p.ring && q.pos === p.pos; });
+    var k = same.indexOf(p);
+    var n = same.length;
+    var off = new THREE.Vector3(0, 0, 0);
+    if (n > 1) {
+      var a = (k / n) * Math.PI * 2 + 0.6;
+      off.set(Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22);
+    }
+    return base.clone().add(off);
+  }
+  function placeAll() {
+    state.players.forEach(function (p, i) { tokens[i].position.copy(tokenTarget(p)); });
+  }
+
+  /* Piyon üstü göstergeler */
+  function drawStat(x, kind, cx, cy) {
+    if (kind === "stone") {
+      x.fillStyle = "#7fc6ff"; x.beginPath(); x.moveTo(cx, cy - 12); x.lineTo(cx + 9, cy); x.lineTo(cx, cy + 12); x.lineTo(cx - 9, cy); x.closePath(); x.fill();
+    } else if (kind === "wand") {
+      x.strokeStyle = "#d9a066"; x.lineWidth = 4; x.lineCap = "round";
+      x.beginPath(); x.moveTo(cx - 10, cy + 10); x.lineTo(cx + 7, cy - 7); x.stroke();
+      x.fillStyle = "#ffe27a"; x.beginPath(); x.arc(cx + 10, cy - 10, 5, 0, 6.3); x.fill();
+    } else if (kind === "diploma") {
+      x.fillStyle = "#f0e2b0"; rr(x, cx - 11, cy - 8, 22, 16, 3); x.fill();
+      x.fillStyle = "#c4453d"; x.beginPath(); x.arc(cx + 6, cy + 6, 5, 0, 6.3); x.fill();
+    } else {
+      x.fillStyle = "#b27cff"; x.beginPath(); x.arc(cx, cy + 4, 9, 0, 6.3); x.fill();
+      x.fillStyle = "#e6dcff"; x.fillRect(cx - 3, cy - 12, 6, 9);
+    }
+  }
+  function drawBadge(sp, p, i) {
+    var c = sp.userData.canvas, x = c.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, c.width, c.height);
+    x.setTransform(2, 0, 0, 2, 0, 0);
+    rr(x, 3, 3, 314, 106, 14); x.fillStyle = "rgba(19,15,38,.9)"; x.fill();
+    x.lineWidth = 4; x.strokeStyle = COLORS[i].css; x.stroke();
+    x.fillStyle = COLORS[i].css; x.beginPath(); x.arc(26, 30, 10, 0, 6.3); x.fill();
+    x.fillStyle = "#ece8ff"; x.font = "800 26px system-ui, sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillText(p.name, 46, 31, 255);
+    var stats = [["stone", p.stones], ["wand", p.wands], ["diploma", p.diploma], ["potion", p.potions]];
+    stats.forEach(function (s, k) {
+      var x0 = 20 + k * 76;
+      drawStat(x, s[0], x0 + 11, 78);
+      x.fillStyle = "#ffffff"; x.font = "800 30px system-ui, sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+      x.fillText(String(s[1]), x0 + 28, 80);
+    });
+    sp.userData.tex.needsUpdate = true;
+  }
+  function updateBadges() {
+    state.players.forEach(function (p, i) { if (badges[i]) drawBadge(badges[i], p, i); });
+  }
+
+  /* Koruma kartı kutuları */
+  var cardMats = null, cardGeo = new THREE.BoxGeometry(0.5, 0.02, 0.72);
+  function cardMaterials() {
+    if (cardMats) return cardMats;
+    var c = document.createElement("canvas");
+    c.width = 128; c.height = 184;
+    var x = c.getContext("2d");
+    x.fillStyle = "#3d2275"; rr(x, 0, 0, 128, 184, 12); x.fill();
+    x.strokeStyle = "#e6b94c"; x.lineWidth = 5; rr(x, 6, 6, 116, 172, 9); x.stroke();
+    x.fillStyle = "#e6b94c"; x.beginPath();
+    x.moveTo(64, 34); x.lineTo(98, 48); x.lineTo(94, 92); x.quadraticCurveTo(88, 120, 64, 134); x.quadraticCurveTo(40, 120, 34, 92); x.lineTo(30, 48); x.closePath(); x.fill();
+    x.fillStyle = "#8a4cc0"; x.beginPath(); x.arc(64, 90, 17, 0, 6.3); x.fill(); x.fillRect(58, 58, 12, 18);
+    x.fillStyle = "#f4ecff"; x.font = "800 17px sans-serif"; x.textAlign = "center"; x.fillText("KORUMA", 64, 164);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    var side = mat(0x2a1650, 0.7);
+    cardMats = [side, side, new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }), side, side, side];
+    return cardMats;
+  }
+  var STASH_BASE = [[0, 7.9], [7.9, 0], [0, -7.9], [-7.9, 0]];
+  var STASH_SIDES = { 2: [0, 2], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+  function buildStash(i, slot) {
+    var g = new THREE.Group();
+    var bp = STASH_BASE[slot];
+    g.position.set(bp[0], -0.5, bp[1]);
+    g.rotation.y = Math.atan2(bp[0], bp[1]);
+    var col = COLORS[i].hex;
+    var body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 0.85), mat(col, 0.6));
+    body.position.y = 0.2; g.add(body);
+    var lidHinge = new THREE.Group();
+    lidHinge.position.set(0, 0.43, -0.39);
+    var lid = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, 0.91), mat(0x5b351f, 0.58));
+    lid.position.set(0, 0.02, 0.39);
+    lidHinge.add(lid);
+    lidHinge.rotation.x = -1.02;
+    g.add(lidHinge);
+    var lidTrim = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.035, 0.035), mat(0xe6b94c, 0.35, { metalness: 0.55 }));
+    lidTrim.position.set(0, 0.10, 0.39);
+    lidHinge.add(lidTrim);
+    var lock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.06), mat(0xe6b94c, 0.35, { metalness: 0.6 }));
+    lock.position.set(0, 0.4, 0.44); g.add(lock);
+    shadowAll(g);
+    var label = makeSprite(960, 300, 2.55);
+    label.position.set(0, 1.28, 0); g.add(label);
+    var bottles = new THREE.Group();
+    bottles.position.set(1.12, 0.02, 0.0);
+    g.add(bottles);
+    scene.add(g);
+    return { group: g, label: label, cards: bottles };
+  }
+  function makePotionBottle() {
+    var bottle = new THREE.Group();
+    var glass = new THREE.MeshStandardMaterial({ color: 0xd8c8ff, roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.58 });
+    var liquid = new THREE.MeshStandardMaterial({ color: 0x9b42e8, emissive: 0x4c126e, emissiveIntensity: 0.55, roughness: 0.28 });
+    var body = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), glass);
+    body.scale.set(1, 1.18, 0.82); body.position.y = 0.16; bottle.add(body);
+    var potion = new THREE.Mesh(new THREE.SphereGeometry(0.126, 14, 10), liquid);
+    potion.scale.set(1, 0.62, 0.78); potion.position.y = 0.105; bottle.add(potion);
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.13, 12), glass);
+    neck.position.y = 0.34; bottle.add(neck);
+    var cork = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.075, 10), mat(0x9a6338, 0.9));
+    cork.position.y = 0.445; bottle.add(cork);
+    var band = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.012, 6, 14), mat(0xe6b94c, 0.4, { metalness: 0.5 }));
+    band.rotation.x = Math.PI / 2; band.position.y = 0.36; bottle.add(band);
+    bottle.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return bottle;
+  }
+  function updateStash(i) {
+    var st = stashes[i], p = state.players[i];
+    if (!st || !p) return;
+    var cg = st.cards;
+    while (cg.children.length) cg.remove(cg.children[0]);
+    var n = Math.min(p.potions, 12);
+    for (var k = 0; k < n; k++) {
+      var bottle = makePotionBottle();
+      var row = Math.floor(k / 6), col = k % 6;
+      bottle.position.set((col - 2.5) * 0.25, 0.02, (row - 0.5) * 0.34);
+      bottle.scale.setScalar(0.72);
+      cg.add(bottle);
+    }
+    var c = st.label.userData.canvas, x = c.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, c.width, c.height);
+    x.setTransform(2, 0, 0, 2, 0, 0);
+    rr(x, 3, 3, 474, 144, 16); x.fillStyle = "rgba(19,15,38,.96)"; x.fill();
+    x.lineWidth = 5; x.strokeStyle = COLORS[i].css; x.stroke();
+    x.fillStyle = COLORS[i].css; x.beginPath(); x.arc(28, 31, 11, 0, 6.3); x.fill();
+    x.fillStyle = "#ece8ff"; x.font = "800 30px system-ui, sans-serif"; x.textAlign = "left"; x.textBaseline = "middle";
+    x.fillText(p.name + " — SANDIK", 52, 32, 405);
+    x.strokeStyle = "rgba(230,185,76,.55)"; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(18, 61); x.lineTo(462, 61); x.stroke();
+    var stats = [
+      { icon: "stone", label: "TAŞ", value: p.stones, cx: 40, tx: 64 },
+      { icon: "wand", label: "DEĞNEK", value: p.wands, cx: 190, tx: 214 },
+      { icon: "potion", label: "İKSİR", value: p.potions, cx: 354, tx: 378 }
+    ];
+    stats.forEach(function (a) {
+      drawStat(x, a.icon, a.cx, 104);
+      x.fillStyle = "#d9c9ff"; x.font = "700 17px system-ui, sans-serif"; x.textAlign = "left";
+      x.fillText(a.label, a.tx, 91);
+      x.fillStyle = "#ffffff"; x.font = "900 34px system-ui, sans-serif";
+      x.fillText(String(a.value), a.tx, 122);
+    });
+    st.label.userData.tex.needsUpdate = true;
+  }
+  function updateStashes() { state.players.forEach(function (p, i) { updateStash(i); }); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3200);
+  }
+  function log(msg) {
+    var d = document.createElement("div");
+    d.textContent = msg;
+    var el = $("log");
+    el.insertBefore(d, el.firstChild);
+    while (el.childNodes.length > 14) el.removeChild(el.lastChild);
+    toast(msg);
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function tween(obj, to, dur, hop) {
+    return new Promise(function (resolve) {
+      var from = obj.position.clone();
+      var t0 = performance.now();
+      function step(now) {
+        var t = Math.min(1, (now - t0) / dur);
+        var e = t * t * (3 - 2 * t);
+        obj.position.lerpVectors(from, to, e);
+        if (hop) obj.position.y += Math.sin(Math.PI * t) * hop;
+        if (t < 1) requestAnimationFrame(step); else { obj.position.copy(to); resolve(); }
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* HUD */
+  function renderPlayers() {
+    var box = $("players");
+    box.innerHTML = "";
+    state.players.forEach(function (p, i) {
+      var d = document.createElement("div");
+      d.className = "pl" + (i === state.turn && !state.over ? " on" : "");
+      var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLORS[i].css;
+      var nm = document.createElement("div"); nm.className = "nm";
+      nm.textContent = p.name;
+      var sm = document.createElement("small"); sm.textContent = p.gender === "f" ? "kadın cadı" : "erkek cadı";
+      nm.appendChild(sm);
+      var where = document.createElement("div"); where.className = "where";
+      where.textContent = p.ring === "outer" ? "Dış parkur, kare " + (p.pos + 1) + "/36" : "İç parkur, kare " + (p.pos + 1) + "/16, süpürgeyle";
+      var res = document.createElement("div"); res.className = "res";
+      res.innerHTML = "<span>Taş <b>" + p.stones + "</b></span><span>Değnek <b>" + p.wands + "</b></span><span>Koruma <b>" + p.potions + "</b></span><span>Diploma <b>" + p.diploma + "</b></span>";
+      d.appendChild(dot); d.appendChild(nm); d.appendChild(where); d.appendChild(res);
+      box.appendChild(d);
+    });
+    var cur = state.players[state.turn];
+    $("who").innerHTML = state.over ? "Oyun bitti" : "Sıra: <b>" + cur.name + "</b>";
+    updateBadges();
+    updateStashes();
+  }
+
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function showDie(n) {
+    var die = $("die");
+    die.innerHTML = "";
+    for (var i = 0; i < 9; i++) {
+      var s = document.createElement("i");
+      if (n && PIPS[n].indexOf(i) >= 0) s.className = "p";
+      die.appendChild(s);
+    }
+    die.setAttribute("aria-label", n ? "Zar: " + n : "Zar");
+  }
+  function d6() { return 1 + Math.floor(Math.random() * 6); }
+
+  /* ---------- 3D zar: tahtadan bağımsız, şeffaf ayrı sahne ---------- */
+  var dice = (function () {
+    var cv = $("diceCanvas"), rd = null;
+    try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); } catch (e) { rd = null; }
+    if (!rd) return { throwDie: function () { return sleep(900); } };
+    rd.setClearColor(0x000000, 0);
+    rd.outputEncoding = THREE.sRGBEncoding;
+    var sc = new THREE.Scene();
+    var cm = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x8a82c4, 1.0));
+    var dl = new THREE.DirectionalLight(0xfff4dc, 0.9); dl.position.set(3, 9, 4); sc.add(dl);
+
+    function faceTex(n) {
+      var c = document.createElement("canvas"); c.width = c.height = 256;
+      var x = c.getContext("2d");
+      var g = x.createLinearGradient(0, 0, 256, 256);
+      g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#d9d3f2");
+      x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+      x.strokeStyle = "rgba(138,130,196,.95)"; x.lineWidth = 12; x.strokeRect(6, 6, 244, 244);
+      PIPS[n].forEach(function (i) {
+        var cx = 64 + (i % 3) * 64, cy = 64 + Math.floor(i / 3) * 64;
+        x.fillStyle = n === 1 ? "#c4453d" : "#241b52";
+        x.beginPath(); x.arc(cx, cy, n === 1 ? 32 : 22, 0, 6.3); x.fill();
+      });
+      var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+      return t;
+    }
+    /* BoxGeometry yüz sırası: +x, -x, +y, -y, +z, -z */
+    var mats = [3, 4, 1, 6, 2, 5].map(function (n) { return new THREE.MeshStandardMaterial({ map: faceTex(n), roughness: 0.35, metalness: 0.05 }); });
+    var die = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mats);
+    var NORMALS = { 1: [0, 1, 0], 6: [0, -1, 0], 3: [1, 0, 0], 4: [-1, 0, 0], 2: [0, 0, 1], 5: [0, 0, -1] };
+
+    var sh = document.createElement("canvas"); sh.width = sh.height = 128;
+    var sx = sh.getContext("2d");
+    var gr = sx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    sx.fillStyle = gr; sx.fillRect(0, 0, 128, 128);
+    var shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.01;
+    sc.add(shadow); sc.add(die);
+
+    function fit() {
+      var r = cv.parentElement.getBoundingClientRect();
+      var w = Math.max(100, r.width), h = Math.max(100, r.height);
+      rd.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      rd.setSize(w, h, false);
+      cm.aspect = w / h;
+      var k = Math.max(1, 0.8 / cm.aspect);
+      cm.position.set(0, 9 * k, 7.5 * k);
+      cm.lookAt(0, 0.3, 0);
+      cm.updateProjectionMatrix();
+    }
+    function refit() { if (cv.style.display === "block") { fit(); rd.render(sc, cm); } }
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(cv.parentElement);
+
+    var G = 24, FLOOR = 0.5, Y_AX = new THREE.Vector3(0, 1, 0);
+    var raf = 0, hideTimer = 0, fadeRaf = 0;
+
+    function fadeOut() {
+      var t0 = performance.now();
+      function f(now) {
+        var u = Math.min(1, (now - t0) / 260);
+        die.scale.setScalar(1 - u);
+        shadow.material.opacity = (1 - u) * 0.8;
+        rd.render(sc, cm);
+        if (u < 1) fadeRaf = requestAnimationFrame(f); else cv.style.display = "none";
+      }
+      fadeRaf = requestAnimationFrame(f);
+    }
+
+    function throwDie(power, value) {
+      return new Promise(function (resolve) {
+        cancelAnimationFrame(raf); cancelAnimationFrame(fadeRaf); clearTimeout(hideTimer);
+        cv.style.display = "block";
+        fit();
+        var p = Math.max(0, Math.min(1, power));
+        var H = 1.3 + p * 3.7;                 /* tepe yüksekliği: düşük güçte alçak, yüksek güçte çok yüksek */
+        var y0 = 1.4;
+        var S = new THREE.Vector3(2.1, y0, 4.8);
+        var F = new THREE.Vector3((Math.random() - 0.5) * 1.4, FLOOR, (Math.random() - 0.5) * 1.0);
+        var vy0 = Math.sqrt(2 * G * (FLOOR + H - y0));
+        var segs = [{ d: (vy0 + Math.sqrt(vy0 * vy0 + 2 * G * (y0 - FLOOR))) / G, vy: vy0, y0: y0 }];
+        var h = H * 0.42, vy;
+        for (var k = 0; k < 4 && h > 0.14; k++) { vy = Math.sqrt(2 * G * h); segs.push({ d: 2 * vy / G, vy: vy, y0: FLOOR }); h *= 0.42; }
+        var T = 0; segs.forEach(function (s) { s.t0 = T; T += s.d; });
+        var axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        var A = Math.PI * (5 + p * 9);
+        var n = NORMALS[value];
+        var qF = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(n[0], n[1], n[2]), Y_AX);
+        qF.premultiply(new THREE.Quaternion().setFromAxisAngle(Y_AX, Math.random() * Math.PI * 2));
+        var qS = new THREE.Quaternion();
+        die.scale.setScalar(1); shadow.material.opacity = 1;
+        var t0 = performance.now();
+        function frame(now) {
+          var t = (now - t0) / 1000, tt = Math.min(t, T), seg = segs[segs.length - 1], i;
+          for (i = 0; i < segs.length; i++) { if (tt <= segs[i].t0 + segs[i].d) { seg = segs[i]; break; } }
+          var lt = tt - seg.t0;
+          var y = Math.max(FLOOR, seg.y0 + seg.vy * lt - 0.5 * G * lt * lt);
+          var u = tt / T, e = 1 - Math.pow(1 - u, 1.8);
+          die.position.set(S.x + (F.x - S.x) * e, y, S.z + (F.z - S.z) * e);
+          qS.setFromAxisAngle(axis, A * Math.pow(1 - u, 1.6));
+          die.quaternion.copy(qS).multiply(qF);
+          var hh = y - FLOOR;
+          shadow.position.set(die.position.x, 0.01, die.position.z);
+          shadow.scale.setScalar(1 + hh * 0.18);
+          shadow.material.opacity = Math.max(0.25, 1 - hh * 0.16);
+          rd.render(sc, cm);
+          if (t < T) { raf = requestAnimationFrame(frame); return; }
+          try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+          hideTimer = setTimeout(fadeOut, 1100);
+          resolve();
+        }
+        raf = requestAnimationFrame(frame);
+      });
+    }
+    return { throwDie: throwDie };
+  })();
+
+  async function rollAnim(power) {
+    var die = $("die");
+    var v = d6();
+    var done = false;
+    die.classList.add("rolling");
+    (async function () { while (!done) { showDie(d6()); await sleep(80); } })();
+    await dice.throwDie(power == null ? 0.5 : power, v);
+    done = true;
+    die.classList.remove("rolling");
+    showDie(v);
+    return v;
+  }
+
+  /* ---------- Basılı tut: düşükten yükseğe giden güç göstergesi ---------- */
+  var HOLD_PERIOD = 1.1; /* saniye: düşükten yükseğe, geri düşüğe */
+  function makeHold(btn, meter, idleText) {
+    var mark = meter.querySelector("i");
+    var pending = null, holding = false, t0 = 0, raf = 0, power = 0;
+    function tick(now) {
+      var ph = ((now - t0) / 1000 / HOLD_PERIOD) % 1;
+      power = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+      mark.style.left = (power * 100) + "%";
+      raf = requestAnimationFrame(tick);
+    }
+    function reset() {
+      holding = false; cancelAnimationFrame(raf);
+      btn.classList.remove("holding"); meter.classList.remove("live");
+      btn.textContent = idleText;
+    }
+    function start() {
+      if (!pending || holding) return;
+      holding = true; t0 = performance.now(); power = 0;
+      btn.classList.add("holding"); meter.classList.add("live");
+      btn.textContent = "Bırak!";
+      raf = requestAnimationFrame(tick);
+    }
+    function end() {
+      if (!holding) return;
+      var res = pending, pw = power;
+      pending = null; reset(); btn.disabled = true;
+      res(pw);
+    }
+    btn.addEventListener("pointerdown", function (e) {
+      if (!pending) return;
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      start();
+    });
+    btn.addEventListener("pointerup", end);
+    btn.addEventListener("pointercancel", end);
+    btn.addEventListener("lostpointercapture", end);
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) start(); }
+    });
+    btn.addEventListener("keyup", function (e) {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); end(); }
+    });
+    return {
+      wait: function () {
+        return new Promise(function (resolve) {
+          pending = resolve; reset(); mark.style.left = "0%"; btn.disabled = false;
+        });
+      },
+      cancel: function () { pending = null; reset(); btn.disabled = true; }
+    };
+  }
+  var holdMain = makeHold($("rollBtn"), $("meter"), "Basılı tut, bırakınca at");
+  var holdPad = makeHold($("padBtn"), $("padMeter"), "Basılı tut, bırakınca at");
+  function armTurn() {
+    if (state.over) return;
+    holdMain.wait().then(function (power) { takeTurn(power); });
+  }
+  async function duelRoll(name, text) {
+    $("padWho").textContent = "DÜELLO: " + name;
+    $("padTxt").textContent = text;
+    $("rollPad").hidden = false;
+    var power = await holdPad.wait();
+    $("rollPad").hidden = true;
+    return rollAnim(power);
+  }
+
+  /* Seçim penceresi ve kart desteleri */
+  function askChoice(title, text, options, cardLook) {
+    return new Promise(function (resolve) {
+      $("choiceTitle").textContent = title;
+      $("choiceText").textContent = text;
+      $("choiceSheet").className = "sheet" + (cardLook ? " cardlook" : "");
+      var box = $("choiceBtns");
+      box.innerHTML = "";
+      options.forEach(function (o, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn" + (i === 0 ? " primary" : "");
+        b.textContent = o.label;
+        b.onclick = function () { $("choiceOv").hidden = true; resolve(o.value); };
+        box.appendChild(b);
+      });
+      $("choiceOv").hidden = false;
+      var first = box.querySelector("button");
+      if (first) first.focus();
+    });
+  }
+
+  function gain(p, key, n) { p[key] = Math.max(0, p[key] + n); }
+
+  async function protect(p, text) {
+    if (p.potions < 1) return false;
+    var use = await askChoice(p.name + ", koruma kartın var", text + " Kartını kullanmak ister misin, yoksa kutunda saklayalım mı?", [
+      { label: "Kullan", value: true },
+      { label: "Sakla", value: false }
+    ]);
+    if (use) {
+      gain(p, "potions", -1);
+      renderPlayers();
+      log(p.name + " koruma kartını kullandı.");
+    } else {
+      log(p.name + " koruma kartını sakladı.");
+    }
+    return use;
+  }
+
+  var CARD_DEFS = {
+    sir: [
+      { title: "Gizli cep", text: "Eski bir cüppenin cebinde 2 taş buldun.", fx: { stones: 2 } },
+      { title: "Eski değnek", text: "Sınıf dolabında unutulmuş bir değnek buldun.", fx: { wands: 1 } },
+      { title: "Koruma kartı", text: "Bir koruma kartı kazandın. Kutunda saklayabilir ya da tehlike anında kullanabilirsin.", fx: { potions: 1 } },
+      { title: "Cadı dostluğu", text: "En çok taşı olan rakip sana 1 taş verir.", special: "friend" },
+      { title: "Tuzak", text: "Gizli bir tuzağa bastın, 2 taş kaybedeceksin.", hazard: { stones: -2 } },
+      { title: "Şanslı gün", text: "Kasadan 3 taş alırsın.", fx: { stones: 3 } }
+    ],
+    iksir: [
+      { title: "Koruma iksiri", text: "Mavi bir koruma iksiri buldun. Kutunda sakla ya da tehlikede kullan.", fx: { potions: 1 } },
+      { title: "Koruma iksiri", text: "Kazanda koruma iksiri kaynadı. Kutunda sakla ya da tehlikede kullan.", fx: { potions: 1 } },
+      { title: "Taş iksiri", text: "Kazanda 3 taş belirdi.", fx: { stones: 3 } },
+      { title: "Parlak iksir", text: "Kazandan 2 taş çıktı.", fx: { stones: 2 } },
+      { title: "Bozuk iksir", text: "İksir taştı, 1 taş kaybedeceksin.", hazard: { stones: -1 } }
+    ]
+  };
+  var decks = {};
+  function nextCard(name) {
+    if (!decks[name] || !decks[name].length) {
+      var a = CARD_DEFS[name].slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      decks[name] = a;
+    }
+    return decks[name].pop();
+  }
+  var FX_LABEL = { stones: "taş", wands: "değnek", potions: "koruma kartı" };
+  function fxText(fx) {
+    return Object.keys(fx).map(function (k) { return (fx[k] > 0 ? "+" : "") + fx[k] + " " + FX_LABEL[k]; }).join(", ");
+  }
+
+  async function drawAndApply(p, idx, deckName) {
+    var deckLabel = deckName === "iksir" ? "iksir destesinden" : "sır destesinden";
+    await askChoice(p.name + " kart çekiyor", "Kart karesindesin. " + deckLabel + " bir kart çek.", [{ label: "Kartı çek", value: 1 }], true);
+    var c = nextCard(deckName);
+    await askChoice(c.title, c.text, [{ label: "Tamam", value: 1 }], true);
+    var k;
+    if (c.fx) {
+      for (k in c.fx) gain(p, k, c.fx[k]);
+      log(p.name + " \"" + c.title + "\" kartını çekti: " + fxText(c.fx) + ".");
+    } else if (c.hazard) {
+      log(p.name + " \"" + c.title + "\" kartını çekti.");
+      if (!(await protect(p, c.text))) {
+        for (k in c.hazard) gain(p, k, c.hazard[k]);
+        log(p.name + ": " + fxText(c.hazard) + ".");
+      } else log(p.name + " kartın zararından korundu.");
+    } else if (c.special === "friend") {
+      var others = state.players.filter(function (q) { return q !== p; }).sort(function (a, b) { return b.stones - a.stones; });
+      var rich = others[0];
+      var t = rich ? Math.min(1, rich.stones) : 0;
+      if (rich) { gain(rich, "stones", -t); gain(p, "stones", t); }
+      log(p.name + " \"" + c.title + "\" kartını çekti" + (t ? ": " + rich.name + " 1 taş verdi." : "."));
+    }
+  }
+
+  /* Hareket */
+  function qualifies(p) { return p.wands >= 2 && p.diploma >= 1; }
+
+  async function stepOnce(p, idx) {
+    if (p.ring === "outer") {
+      var np = (p.pos + 1) % 36;
+      if (np === 0 && qualifies(p)) {
+        p.ring = "inner"; p.pos = 0;
+        log(p.name + " süpürgesine bindi, okyanusu aşıp iç parkura uçtu.");
+        await tween(tokens[idx], tokenTarget(p), 900, 2.2);
+        return false;
+      }
+      p.pos = np;
+    } else {
+      if (p.pos + 1 >= 16) return true;
+      p.pos += 1;
+    }
+    await tween(tokens[idx], tokenTarget(p), 260, 0.35);
+    return false;
+  }
+
+  async function jumpTo(p, idx, ring, pos) {
+    p.ring = ring; p.pos = pos;
+    await tween(tokens[idx], tokenTarget(p), 650, 1.6);
+  }
+
+  async function resolveTile(p, idx) {
+    var type = p.ring === "outer" ? OUTER_TYPES[p.pos] : INNER_TYPES[p.pos];
+    var others = state.players.filter(function (q) { return q !== p; });
+    if (type === "tas") {
+      gain(p, "stones", 2); log(p.name + " 2 taş kazandı.");
+    } else if (type === "degnek") {
+      if (p.stones >= WAND_COST) { gain(p, "stones", -WAND_COST); gain(p, "wands", 1); log(p.name + " " + WAND_COST + " taşa bir değnek aldı."); }
+      else log(p.name + " değnek almak istedi ama " + WAND_COST + " taşı yok.");
+    } else if (type === "iksir") {
+      await drawAndApply(p, idx, "iksir");
+    } else if (type === "duello") {
+      var opp = others[Math.floor(Math.random() * others.length)];
+      log(p.name + " ile " + opp.name + " düelloya çıktı. Önce " + p.name + " zar atacak.");
+      var a = await duelRoll(p.name, "Düello! Zarı basılı tut, bırakınca atılır.");
+      log(p.name + " düelloda " + a + " attı.");
+      await sleep(350);
+      var b = await duelRoll(opp.name, "Şimdi sıra sende. Zarı basılı tut, bırakınca atılır.");
+      log(opp.name + " düelloda " + b + " attı.");
+      await sleep(450);
+      if (a > b) {
+        var t1 = Math.min(2, opp.stones); gain(opp, "stones", -t1); gain(p, "stones", t1);
+        log(p.name + " (" + a + ") düelloda " + opp.name + " (" + b + ") oyuncusunu yendi, " + t1 + " taş aldı.");
+      } else if (b > a) {
+        log(p.name + " (" + a + ") düelloyu " + opp.name + " (" + b + ") oyuncusuna kaybetti.");
+        if (!(await protect(p, "Korunmazsan 2 taşı rakibe vereceksin."))) {
+          var t2 = Math.min(2, p.stones); gain(p, "stones", -t2); gain(opp, "stones", t2);
+          log(p.name + " " + t2 + " taş verdi.");
+        }
+      } else log(p.name + " ve " + opp.name + " düelloda berabere kaldı (" + a + ").");
+    } else if (type === "vergi") {
+      var tax = p.stones > 0 ? Math.ceil(p.stones * 0.1) : 0;
+      if (tax > 0) { gain(p, "stones", -tax); log(p.name + " vergi karesine geldi, taşlarının %10'unu (" + tax + " taş) kasaya bıraktı."); }
+      else log(p.name + " vergi karesine geldi ama hiç taşı yok, vergi ödemedi.");
+    } else if (type === "diploma") {
+      if (p.diploma >= 1) log(p.name + " zaten cesaret diplomasına sahip.");
+      else if (p.wands >= 1 && p.stones >= DIPLOMA_COST) { gain(p, "stones", -DIPLOMA_COST); gain(p, "diploma", 1); log(p.name + " cesaret diplomasını aldı."); }
+      else log(p.name + " diploma için en az 1 değnek ve " + DIPLOMA_COST + " taş gerekiyor.");
+    } else if (type === "sir") {
+      await drawAndApply(p, idx, "sir");
+    } else if (type === "kapi") {
+      log(qualifies(p) ? p.name + " süpürge için hazır." : p.name + " süpürge için 2 değnek ve 1 diploma toplamalı.");
+    } else if (type === "hazine") {
+      gain(p, "stones", 3); log(p.name + " hazineden 3 taş aldı.");
+    } else if (type === "sir2") {
+      await drawAndApply(p, idx, "sir");
+    } else if (type === "ejder") {
+      if (await protect(p, "Bir ejder saldırıyor! Korunmazsan bir değnek düşürür ve 3 kare geri savrulursun.")) { log(p.name + " koruma kartıyla ejderi uzaklaştırdı."); }
+      else {
+        if (p.wands > 0) gain(p, "wands", -1);
+        log(p.name + " ejderden kaçtı, bir değnek düşürdü ve 3 kare geri sürüklendi.");
+        renderPlayers();
+        await jumpTo(p, idx, "inner", Math.max(0, p.pos - 3));
+      }
+    } else if (type === "bataklik") {
+      if (await protect(p, "Bataklığa saplandın! Korunmazsan bir tur beklersin.")) { log(p.name + " koruma kartıyla bataklıktan çıktı."); }
+      else { p.skip = 1; log(p.name + " bataklığa saplandı, bir tur bekleyecek."); }
+    } else if (type === "dus") {
+      var dest = Math.floor(Math.random() * 16);
+      log(p.name + " düş diyarında iç parkurun " + (dest + 1) + ". karesine sürüklendi.");
+      renderPlayers();
+      await jumpTo(p, idx, "inner", dest);
+    }
+  }
+
+  function showWin(p) {
+    state.over = true;
+    renderPlayers();
+    var ov = document.createElement("div");
+    ov.className = "overlay"; ov.id = "winOv";
+    ov.innerHTML = '<div class="sheet"><h2></h2><p></p><button class="btn primary" type="button">Yeniden oyna</button></div>';
+    ov.querySelector("h2").textContent = p.name + " kazandı";
+    ov.querySelector("p").textContent = "Cadının Yolculuğu'nın kapısı açıldı. " + p.name + " iç parkuru tamamladı ve şatoya girdi.";
+    ov.querySelector("button").onclick = function () { ov.remove(); openSetup(); };
+    document.body.appendChild(ov);
+  }
+
+  function nextTurn() {
+    var guard = 0;
+    do {
+      state.turn = (state.turn + 1) % state.players.length;
+      var p = state.players[state.turn];
+      if (p.skip > 0) { p.skip -= 1; log(p.name + " bataklıkta bekliyor, sırası geçti."); }
+      else break;
+      guard++;
+    } while (guard < 8);
+    renderPlayers();
+    focusActiveTurn();
+    armTurn();
+  }
+
+  async function takeTurn(power) {
+    if (state.busy || state.over) return;
+    state.busy = true;
+    var p = state.players[state.turn], idx = state.turn;
+    var v = await rollAnim(power);
+    log(p.name + " " + v + " attı.");
+    await sleep(250);
+    for (var i = 0; i < v; i++) {
+      var win = await stepOnce(p, idx);
+      renderPlayers();
+      if (win) {
+        await tween(tokens[idx], new THREE.Vector3(0, 0.6, 1.0), 600, 1.2);
+        showWin(p); state.busy = false; return;
+      }
+    }
+    await resolveTile(p, idx);
+    placeAll();
+    renderPlayers();
+    await sleep(500);
+    state.busy = false;
+    nextTurn();
+  }
+
+  /* ---------- Kurulum ---------- */
+  var setupCount = 4;
+  var setupData = [
+    { name: "Elif", gender: "f" }, { name: "Mehmet", gender: "m" },
+    { name: "Zeynep", gender: "f" }, { name: "Can", gender: "m" }
+  ];
+  function renderSetup() {
+    var box = $("setupRows");
+    box.innerHTML = "";
+    for (var i = 0; i < setupCount; i++) (function (i) {
+      var row = document.createElement("div"); row.className = "setup-row";
+      var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLORS[i].css;
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.id = "pname" + i; inp.maxLength = 14; inp.value = setupData[i].name;
+      inp.setAttribute("aria-label", (i + 1) + ". oyuncu adı");
+      inp.oninput = function () { setupData[i].name = inp.value; };
+      var seg = document.createElement("div"); seg.className = "seg"; seg.setAttribute("role", "group");
+      [["f", "Kadın cadı"], ["m", "Erkek cadı"]].forEach(function (g) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = g[1]; b.id = "pg" + i + g[0];
+        b.setAttribute("aria-pressed", setupData[i].gender === g[0] ? "true" : "false");
+        b.onclick = function () { setupData[i].gender = g[0]; renderSetup(); };
+        seg.appendChild(b);
+      });
+      row.appendChild(dot); row.appendChild(inp); row.appendChild(seg);
+      box.appendChild(row);
+    })(i);
+    Array.prototype.forEach.call($("countSeg").querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.n) === setupCount));
+    });
+  }
+  Array.prototype.forEach.call($("countSeg").querySelectorAll("button"), function (b) {
+    b.onclick = function () { setupCount = Number(b.dataset.n); renderSetup(); };
+  });
+  function openSetup() { $("setup").hidden = false; renderSetup(); }
+
+  $("startBtn").onclick = function () {
+    if (state.busy) { toast("Hamle bitince yeni oyun başlatabilirsin."); return; }
+    holdMain.cancel(); holdPad.cancel(); $("rollPad").hidden = true;
+    tokens.forEach(function (t) { scene.remove(t); });
+    badges.forEach(function (b) { scene.remove(b); });
+    stashes.forEach(function (s) { scene.remove(s.group); });
+    tokens = []; badges = []; stashes = [];
+    decks = {};
+    state = { players: [], turn: 0, busy: false, over: false };
+    var slots = STASH_SIDES[setupCount];
+    for (var i = 0; i < setupCount; i++) {
+      var nm = (setupData[i].name || "").trim() || ("Oyuncu " + (i + 1));
+      state.players.push({ name: nm, gender: setupData[i].gender, ring: "outer", pos: 0, stones: 5, wands: 0, potions: 0, diploma: 0, skip: 0 });
+      var w = makeWitch(setupData[i].gender, COLORS[i].hex);
+      scene.add(w); tokens.push(w);
+      var bd = makeSprite(640, 224, 1.65);
+      scene.add(bd); badges.push(bd);
+      stashes.push(buildStash(i, slots[i]));
+    }
+    placeAll();
+    $("log").innerHTML = "";
+    showDie(0);
+    renderPlayers();
+    $("setup").hidden = true;
+    focusActiveTurn();
+    armTurn();
+    log("Oyun başladı. İlk sıra " + state.players[0].name + " oyuncusunda.");
+  };
+  $("newBtn").onclick = openSetup;
+  $("rulesBtn").onclick = function () { $("rulesOv").hidden = false; };
+  $("rulesClose").onclick = function () { $("rulesOv").hidden = true; };
+
+  /* ---------- Döngü ---------- */
+  var clock = new THREE.Clock();
+  var lastRenderTime = 0;
+  var perf = { n: 0, start: 0 };
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (now - lastRenderTime < 14) return;
+    if (now) {
+      if (now - lastRenderTime > 500) { perf.n = 0; perf.start = now; }
+      perf.n++;
+      if (perf.n >= 90) {
+        var avg = (now - perf.start) / perf.n;
+        if (avg > 38 && pr > 1) { pr = Math.max(1, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
+        perf.n = 0; perf.start = now;
+      }
+    }
+    lastRenderTime = now;
+    var dt = clock.getDelta();
+    var t = clock.elapsedTime;
+    if (focusTargetTheta !== null) {
+      var delta = angleDiff(focusTargetTheta, cam.theta);
+      var step = 1 - Math.exp(-Math.min(1, dt) * 5.5);
+      if (Math.abs(delta) < 0.003) {
+        cam.theta = focusTargetTheta;
+        focusTargetTheta = null;
+      } else {
+        cam.theta += delta * step;
+      }
+      updateCamera();
+    }
+    var orb = board.getObjectByName("orb");
+    if (orb) { orb.position.y = 2.3 + Math.sin(t * 2) * 0.07; }
+    glow.intensity = 1.2 + Math.sin(t * 2.2) * 0.3;
+    oceanTex.offset.x = (t * 0.012) % 1;
+    oceanTex.offset.y = (t * 0.007) % 1;
+    floaters.forEach(function (f, k) {
+      if (f.flame) { f.o.scale.y = 1.35 + Math.sin(t * 9 + k) * 0.18; return; }
+      f.o.position.y = f.y + Math.sin(t * 1.8 + k) * 0.03;
+      if (f.spin) f.o.rotation.y = t * 1.2 + k;
+    });
+    if (tokens.length && state.players.length) {
+      if (!state.busy && !state.over && tokens[state.turn]) {
+        var cp = state.players[state.turn];
+        var base = tokenTarget(cp);
+        tokens[state.turn].position.y = base.y + 0.06 + Math.abs(Math.sin(t * 3)) * 0.12;
+      }
+      state.players.forEach(function (p, i) {
+        var tk = tokens[i], bg = badges[i];
+        if (!tk || !bg) return;
+        var same = state.players.filter(function (q) { return q.ring === p.ring && q.pos === p.pos; });
+        var k = same.indexOf(p);
+        bg.position.set(tk.position.x, tk.position.y + 1.95 + k * 0.62, tk.position.z);
+      });
+      var cur = tokens[state.turn];
+      turnRing.visible = !state.over && !!cur;
+      if (cur) {
+        var tp = tokenTarget(state.players[state.turn]);
+        turnRing.position.set(cur.position.x, (state.busy ? cur.position.y : tp.y) + 0.04, cur.position.z);
+        turnRing.scale.setScalar(1 + Math.sin(t * 4) * 0.05);
+      }
+    }
+    renderer.render(scene, camera);
+  }
+
+  window.__handleBackPress = function () {
+    if (!$("rulesOv").hidden) { $("rulesOv").hidden = true; return true; }
+    if (!$("setup").hidden && state.players.length > 0) { $("setup").hidden = true; return true; }
+    return false;
+  };
+
+  showDie(0);
+  updateCamera();
+  resize();
+  openSetup();
+  loop();
+})();
+</script>
+</body>
+</html>
